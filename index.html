@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Minecraft Bingo Generator</title>
+  <style>
+    @font-face {
+      font-family: "Minecraft UI";
+      src:
+        local("Minecraft"),
+        local("Mojangles"),
+        url("assets/fonts/minecraft.woff2") format("woff2"),
+        url("assets/fonts/minecraft.ttf") format("truetype");
+      font-display: swap;
+    }
+
+    :root {
+      --page: #120d09;
+      --panel: #8b5831;
+      --panel-light: #d29a59;
+      --panel-dark: #321b0d;
+      --text: #fffbe6;
+      --muted: #f0d39f;
+      --button: #5b3922;
+      --button-hover: #6f4528;
+      --green: #55aa33;
+      --green-light: #80ff55;
+      --danger: #aa332b;
+      --grid-line: #15100c;
+      --grid-heavy: #050403;
+      --tile-back: #392719;
+      --tile-frame: #b77a42;
+      --tile-frame-dark: #3d2415;
+      --marked: rgba(85, 255, 85, 0.42);
+      --shadow: rgba(0, 0, 0, 0.45);
+      color-scheme: dark;
+      font-family: "Minecraft UI", "Trebuchet MS", Arial, Helvetica, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 50% 15%, rgba(255, 230, 170, 0.08), transparent 35%),
+        repeating-linear-gradient(0deg, #2e2117 0 34px, #261a12 34px 68px),
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0 34px, transparent 34px 68px),
+        var(--page);
+      text-shadow: 2px 2px 0 #16100b;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    .app {
+      width: min(1560px, calc(100vw - 24px));
+      margin: 0 auto;
+      padding: 18px 0 28px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0;
+      color: #ffff55;
+      font-size: clamp(1.6rem, 3vw, 3rem);
+      line-height: 1;
+      letter-spacing: 0;
+      text-shadow: 3px 3px 0 #3f3f15;
+    }
+
+    .status {
+      max-width: 46ch;
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-align: right;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(235px, 320px) minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel {
+      display: grid;
+      gap: 14px;
+      padding: 14px;
+      color: var(--text);
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.14), transparent 28%, rgba(0, 0, 0, 0.2)),
+        repeating-linear-gradient(90deg, rgba(255, 230, 168, 0.12) 0 3px, transparent 3px 13px),
+        repeating-linear-gradient(0deg, rgba(43, 24, 14, 0.16) 0 2px, transparent 2px 11px),
+        var(--panel);
+      border: 4px solid;
+      border-color: var(--panel-light) var(--panel-dark) var(--panel-dark) var(--panel-light);
+      box-shadow: 0 12px 28px var(--shadow);
+    }
+
+    .control-group {
+      display: grid;
+      gap: 8px;
+    }
+
+    label {
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+
+    select,
+    input,
+    button {
+      min-height: 42px;
+      border: 3px solid;
+      border-color: #c99758 #2d180d #2d180d #c99758;
+      background: var(--button);
+      color: #fff;
+      outline: none;
+      text-shadow: 2px 2px 0 #16100b;
+    }
+
+    select,
+    input {
+      width: 100%;
+      padding: 0 10px;
+    }
+
+    button {
+      cursor: pointer;
+      padding: 0 12px;
+      font-weight: 900;
+    }
+
+    button:hover,
+    select:focus,
+    input:focus {
+      background: var(--button-hover);
+      border-color: #f0bd72 #3b2111 #3b2111 #f0bd72;
+    }
+
+    .primary {
+      background: #3e762b;
+      border-color: #9bd36f #224816 #224816 #9bd36f;
+    }
+
+    .button-grid,
+    .inline-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .inline-form input,
+    .inline-form select {
+      min-width: 0;
+    }
+
+    .hint,
+    .message {
+      min-height: 1.2em;
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.78rem;
+      line-height: 1.35;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 30px;
+    }
+
+    .chip,
+    .empty {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      max-width: 100%;
+      min-height: 28px;
+      padding: 4px 7px;
+      background: rgba(42, 24, 13, 0.72);
+      border: 2px solid;
+      border-color: #a87945 #23130a #23130a #a87945;
+      color: #fff;
+      font-size: 0.8rem;
+      overflow-wrap: anywhere;
+    }
+
+    .empty {
+      color: var(--muted);
+    }
+
+    .chip button {
+      width: 22px;
+      min-width: 22px;
+      height: 22px;
+      min-height: 22px;
+      padding: 0;
+      color: #ff9999;
+      background: transparent;
+      border: 0;
+      line-height: 1;
+    }
+
+    .board-shell {
+      display: grid;
+      place-items: center;
+      min-width: 0;
+      padding: 10px;
+      background:
+        linear-gradient(90deg, rgba(255, 255, 255, 0.08) 0 8px, transparent 8px 16px),
+        linear-gradient(#9b6437, #6d4328);
+      border: 4px solid;
+      border-color: #d39a5b #3d2415 #3d2415 #d39a5b;
+      box-shadow: 0 12px 28px var(--shadow);
+      overflow: hidden;
+    }
+
+    .board-wrap {
+      width: min(100%, calc(100vh - 126px));
+      max-width: 1180px;
+      min-width: 0;
+      aspect-ratio: 1 / 1;
+    }
+
+    .board {
+      --size: 3;
+      display: grid;
+      grid-template-columns: repeat(var(--size), minmax(0, 1fr));
+      grid-template-rows: repeat(var(--size), minmax(0, 1fr));
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      border: 4px solid var(--grid-heavy);
+      background: var(--grid-heavy);
+      contain: layout paint style;
+    }
+.tile {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+
+  place-items: center;
+
+  padding: 4px;
+
+  overflow: hidden;
+}
+        .tile::before {
+      content: "";
+      position: absolute;
+      inset: clamp(2px, calc(34vw / var(--size)), 9px);
+      z-index: 0;
+      background:
+        linear-gradient(135deg, rgba(255, 255, 255, 0.18), transparent 28%),
+        linear-gradient(45deg, var(--tile-frame-dark) 0 16%, var(--tile-frame) 16% 28%, #6c3f22 28% 72%, var(--tile-frame) 72% 84%, var(--tile-frame-dark) 84%);
+      border: clamp(1px, calc(10vw / var(--size)), 4px) solid #d29a59;
+      box-shadow:
+        inset 0 0 0 clamp(1px, calc(8vw / var(--size)), 3px) #3d2415,
+        0 2px 0 rgba(0, 0, 0, 0.48);
+      pointer-events: none;
+    }
+
+    .tile:focus-visible {
+      outline: 3px solid var(--green-light);
+      outline-offset: -4px;
+      z-index: 3;
+    }
+
+    .item-art {
+  position: relative;
+  z-index: 1;
+
+  display: grid;
+  place-items: center;
+
+  width: 80%;
+  height: 80%;
+
+  min-height: 0;
+}
+    .item-image {
+      width: min(92%, clamp(12px, calc(620px / var(--size)), 82px));
+      height: min(92%, clamp(12px, calc(620px / var(--size)), 82px));
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      image-rendering: pixelated;
+      filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.45));
+    }
+
+ .item-name,
+.fallback-name {
+  position: relative;
+  z-index: 2;
+
+  width: 100%;
+  max-width: 100%;
+
+  font-size: clamp(0.35rem, 1.2vw, 0.75rem);
+  line-height: 1;
+
+  text-align: center;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  word-break: break-word;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: rgba(0, 0, 0, 0.45);
+  color: white;
+}
+    .fallback-name {
+  position: relative;
+  z-index: 2;
+
+  width: 100%;
+  height: 100%;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 2px;
+
+  font-size: clamp(0.25rem, 1.2vw, 0.7rem);
+  line-height: 1;
+
+  text-align: center;
+
+  overflow: hidden;
+
+  word-break: break-word;
+
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+
+  text-shadow: 1px 1px 0 #000;
+}
+    .mark-overlay,
+    .mark-check {
+      display: none;
+    }
+
+    .tile.marked .mark-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      display: block;
+      background:
+        linear-gradient(135deg, transparent 43%, rgba(255, 255, 255, 0.22) 43% 57%, transparent 57%),
+        var(--marked);
+      pointer-events: none;
+    }
+
+    .tile.marked .mark-check {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      display: grid;
+      place-items: center;
+      color: white;
+      font-size: clamp(1rem, calc(38vw / var(--size)), 3rem);
+      font-weight: 900;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.62);
+      pointer-events: none;
+    }
+
+    .hide-names .item-name {
+      display: none;
+    }
+
+    .hide-names .tile {
+      grid-template-rows: minmax(0, 1fr);
+    }
+
+    .hide-names .item-art {
+      align-self: center;
+    }
+
+    @media (max-width: 780px) {
+      .app {
+        width: min(100vw - 16px, 720px);
+        padding-top: 12px;
+      }
+
+      header {
+        display: grid;
+        gap: 8px;
+      }
+
+      .status {
+        text-align: left;
+      }
+
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .board-shell {
+        padding: 6px;
+      }
+
+      .board-wrap {
+        width: min(100%, calc(100vh - 340px));
+        min-width: min(100%, 280px);
+      }
+    }
+
+    @media (max-width: 460px) {
+      .button-grid,
+      .inline-form {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>Minecraft Bingo Generator</h1>
+      <div class="status" id="statusText">Loading...</div>
+    </header>
+
+    <section class="layout" aria-label="Minecraft bingo generator">
+      <aside class="panel" aria-label="Controls">
+        <div class="control-group">
+          <label for="boardSize">Board size</label>
+          <select id="boardSize"></select>
+        </div>
+
+        <div class="button-grid">
+          <button class="primary" id="generateButton" type="button">Generate</button>
+          <button id="shuffleButton" type="button">Shuffle</button>
+          <button id="toggleNamesButton" type="button">Hide names</button>
+        </div>
+
+        <div class="control-group">
+          <label for="blacklistInput">Blacklist item</label>
+          <form class="inline-form" id="blacklistForm">
+            <input id="blacklistInput" type="text" autocomplete="off" placeholder="e.g. Diamond" />
+            <button type="submit">Add</button>
+          </form>
+          <p class="message" id="message" aria-live="polite"></p>
+        </div>
+
+        <div class="control-group">
+          <label for="categorySelect">Blacklist category</label>
+          <form class="inline-form" id="categoryForm">
+            <select id="categorySelect"></select>
+            <button type="submit">Add</button>
+          </form>
+          <p class="hint">Blacklisted items and categories are excluded from future boards.</p>
+        </div>
+
+        <div class="control-group">
+          <label>Current blacklist</label>
+          <div class="chips" id="blacklistList"></div>
+        </div>
+      </aside>
+
+      <section class="board-shell" aria-label="Bingo board area">
+        <div class="board-wrap">
+          <div class="board" id="board" aria-label="Bingo board"></div>
+        </div>
+      </section>
+    </section>
+  </main>
+<script src="script.js"></script>
+<link rel="stylesheet" href="style.css">
+</body>
+</html>
+ 
